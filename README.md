@@ -136,3 +136,5 @@ with an explicit `fix` is also available.
 ## Contributing
 
 Contributions and additions are welcome! Feel free to open an issue or submit a pull request with improvements, fixes, or support for more tools and dependency managers.
+
+GitHub Copilot is a contributor to this repository.
