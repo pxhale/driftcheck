@@ -66,6 +66,22 @@ pub fn check(spec: &PathSpec) -> CheckResult {
         }
     };
 
+    if spec.must_exist && metadata.file_type().is_symlink() && spec.symlink_to.is_none() {
+        match fs::metadata(&target) {
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                result.status = Status::Missing;
+                result.details = "Symlink destination does not exist".into();
+                return result;
+            }
+            Err(error) => {
+                result.status = Status::Error;
+                result.details = format!("Could not inspect symlink destination: {error}");
+                return result;
+            }
+        }
+    }
+
     if let Some(expected) = &spec.symlink_to {
         if !metadata.file_type().is_symlink() {
             result.status = Status::Drift;
@@ -181,6 +197,24 @@ mod tests {
             target: link.to_string_lossy().into_owned(),
             must_exist: true,
             symlink_to: Some(destination.to_string_lossy().into_owned()),
+            fix: None,
+        });
+
+        assert_eq!(result.status, Status::Missing);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn required_path_rejects_broken_symlink_without_expected_target() {
+        use std::os::unix::fs::symlink;
+
+        let directory = tempfile::tempdir().unwrap();
+        let link = directory.path().join("link");
+        symlink(directory.path().join("absent"), &link).unwrap();
+        let result = check(&PathSpec {
+            target: link.to_string_lossy().into_owned(),
+            must_exist: true,
+            symlink_to: None,
             fix: None,
         });
 

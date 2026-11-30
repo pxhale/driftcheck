@@ -319,12 +319,19 @@ fn find_versions(
                 Regex::new(r"(?:\+---|\\---)\s+([^:\s]+):([^:\s]+):([^\s]+)(?:\s+->\s+([^\s]+))?")
                     .expect("valid Gradle output pattern")
             });
+            if output
+                .lines()
+                .any(|line| pattern.is_match(line) && line.contains(" (n)"))
+            {
+                return Err("Gradle reported dependencies that could not be resolved".into());
+            }
             Ok(output
                 .lines()
                 .filter_map(|line| {
                     let captures = pattern.captures(line)?;
                     if format!("{}:{}", &captures[1], &captures[2]) != name
                         || line.contains("FAILED")
+                        || line.contains(" (c)")
                     {
                         return None;
                     }
@@ -437,6 +444,29 @@ mod tests {
                 DependencyManager::Gradle,
                 "org.example:demo",
                 "runtimeClasspath\n+--- org.example:demo:1.0 FAILED"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn gradle_constraints_are_not_resolved_packages() {
+        let output =
+            "runtimeClasspath\n+--- org.example:demo:1.0 (c)\n\\--- org.example:other:2.0\n";
+        assert!(
+            find_versions(DependencyManager::Gradle, "org.example:demo", output)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            find_versions(DependencyManager::Gradle, "org.example:other", output).unwrap(),
+            ["2.0"]
+        );
+        assert!(
+            find_versions(
+                DependencyManager::Gradle,
+                "org.example:demo",
+                "runtimeClasspath\n\\--- org.example:demo:1.0 (n)\n"
             )
             .is_err()
         );

@@ -44,10 +44,10 @@ pub fn run(config: &Config, yes: bool) -> Result<(Vec<crate::checks::CheckResult
             continue;
         }
         attempted += 1;
-        match shell::run(command) {
-            Ok(output) => {
-                failed |= !output.status.success();
-                report_command(command, output.status);
+        match shell::command_process(command).status() {
+            Ok(status) => {
+                failed |= !status.success();
+                report_command(command, status);
             }
             Err(error) => {
                 failed = true;

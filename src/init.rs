@@ -1,6 +1,6 @@
 use crate::config::{Config, ToolSpec};
-use anyhow::{Context, Result, bail};
-use std::{fs, path::Path};
+use anyhow::{Context, Result};
+use std::{fs::OpenOptions, io::Write, path::Path};
 
 const CANDIDATES: &[&str] = &[
     "cargo", "docker", "fd", "git", "gradle", "java", "mvn", "node", "npm", "nvim", "pip", "pip3",
@@ -8,13 +8,6 @@ const CANDIDATES: &[&str] = &[
 ];
 
 pub fn generate(output: &Path) -> Result<()> {
-    if output.exists() {
-        bail!(
-            "{} already exists; refusing to overwrite it",
-            output.display()
-        );
-    }
-
     let tools = CANDIDATES
         .iter()
         .filter(|name| which::which(name).is_ok())
@@ -30,7 +23,12 @@ pub fn generate(output: &Path) -> Result<()> {
         ..Config::default()
     };
     let contents = config.to_toml()?;
-    fs::write(output, contents)
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output)
+        .with_context(|| format!("Could not create config {}", output.display()))?;
+    file.write_all(contents.as_bytes())
         .with_context(|| format!("Could not write config {}", output.display()))?;
     println!("Created {}", output.display());
     Ok(())

@@ -95,9 +95,19 @@ args = ["list"]
 version = "1.0"
 ```
 
-`version_cmd` is required when a tool declares `min_version`. Paths expand `~`
-and environment variables. A nonzero custom-check exit status is reported as
-drift. Fix strings are shell commands and are never run by `check`.
+Unknown configuration fields are rejected, including misspelled section or rule
+fields. `version_cmd` is required when a tool declares `min_version`. Paths
+expand `~` and environment variables. For `[[path]]`, `must_exist` defaults to
+`true`; a broken symlink does not satisfy this requirement. Set it to `false`
+to allow a missing path.
+
+Custom checks and tool version commands are shell commands executed during
+checks; only use trusted configurations. A nonzero custom-check exit status is
+reported as drift. Fix strings are shell commands and are never run by `check`.
+CLI fixes inherit the terminal or redirected standard streams, so interactive
+commands can prompt and their output remains visible. Use `fix --yes` when
+redirecting input intended for the fix command rather than the confirmation
+prompt.
 
 ### Dependency checks
 
@@ -120,7 +130,8 @@ No install or update happens unless an explicit `fix` is confirmed.
   `mvn --offline dependency:list`; `gradle` checks the `runtimeClasspath`
   configuration using `gradle --offline dependencies`. The required Maven
   plugin and artifacts must already be available locally. Other Gradle
-  configurations are not included.
+  configurations are not included. Gradle dependency constraints alone do not
+  count as resolved packages; unresolvable entries report `ERROR`.
 - `custom` runs the specified executable with the `args` array and expects a
   JSON array of objects containing string `name` and `version` fields, e.g.
   `[{"name":"my-package","version":"1.0"}]`. The adapter must exit nonzero

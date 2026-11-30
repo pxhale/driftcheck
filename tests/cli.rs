@@ -149,3 +149,89 @@ fn init_creates_a_loadable_config_and_refuses_to_overwrite() {
         .assert()
         .code(2);
 }
+
+#[cfg(unix)]
+#[test]
+fn init_refuses_to_follow_a_dangling_symlink() {
+    use std::os::unix::fs::symlink;
+
+    let directory = tempfile::tempdir().unwrap();
+    let config = directory.path().join("drift.toml");
+    let destination = directory.path().join("destination");
+    symlink(&destination, &config).unwrap();
+    Command::cargo_bin("driftcheck")
+        .unwrap()
+        .args(["init", "--output"])
+        .arg(&config)
+        .assert()
+        .code(2);
+    assert!(!destination.exists());
+    assert!(
+        fs::symlink_metadata(config)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn fix_requires_confirmation_and_inherits_input_when_authorized() {
+    let directory = tempfile::tempdir().unwrap();
+    let config = directory.path().join("drift.toml");
+    let marker = directory.path().join("fixed");
+    fs::write(
+        &config,
+        format!(
+            "[[command]]\nname = 'test'\nrun = 'exit 1'\nfix = 'read answer; test \"$answer\" = approved && touch \"{}\"'\n",
+            marker.display()
+        ),
+    )
+    .unwrap();
+
+    Command::cargo_bin("driftcheck")
+        .unwrap()
+        .args(["check", "--config"])
+        .arg(&config)
+        .arg("--no-tui")
+        .assert()
+        .code(1);
+    assert!(!marker.exists());
+
+    Command::cargo_bin("driftcheck")
+        .unwrap()
+        .args(["fix", "--config"])
+        .arg(&config)
+        .write_stdin("n\n")
+        .assert()
+        .code(1);
+    assert!(!marker.exists());
+
+    Command::cargo_bin("driftcheck")
+        .unwrap()
+        .args(["fix", "--config"])
+        .arg(&config)
+        .arg("--yes")
+        .write_stdin("approved\n")
+        .assert()
+        .code(1);
+    assert!(marker.exists());
+}
+
+#[test]
+fn unknown_config_fields_are_configuration_errors() {
+    let directory = tempfile::tempdir().unwrap();
+    let config = directory.path().join("drift.toml");
+    fs::write(
+        &config,
+        "[[command]]\nname = 'test'\nrun = 'true'\nfiix = 'false'\n",
+    )
+    .unwrap();
+    let result = Command::cargo_bin("driftcheck")
+        .unwrap()
+        .args(["check", "--config"])
+        .arg(config)
+        .assert()
+        .code(2);
+    assert!(String::from_utf8_lossy(&result.get_output().stderr).contains("fiix"));
+}

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::{fs, path::Path};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub tool: Vec<ToolSpec>,
     pub env: Vec<EnvSpec>,
@@ -13,6 +13,7 @@ pub struct Config {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ToolSpec {
     pub name: String,
     pub version_cmd: Option<String>,
@@ -21,6 +22,7 @@ pub struct ToolSpec {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EnvSpec {
     pub name: String,
     pub expected: String,
@@ -28,14 +30,17 @@ pub struct EnvSpec {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PathSpec {
     pub target: String,
+    #[serde(default = "default_must_exist")]
     pub must_exist: bool,
     pub symlink_to: Option<String>,
     pub fix: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CommandSpec {
     pub name: String,
     pub run: String,
@@ -43,6 +48,7 @@ pub struct CommandSpec {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DependencySpec {
     pub name: String,
     pub manager: DependencyManager,
@@ -66,6 +72,10 @@ pub enum DependencyManager {
     Custom,
 }
 
+fn default_must_exist() -> bool {
+    true
+}
+
 impl Config {
     pub fn load(path: &Path) -> Result<Self> {
         let contents = fs::read_to_string(path)
@@ -76,5 +86,27 @@ impl Config {
 
     pub fn to_toml(&self) -> Result<String> {
         toml::to_string_pretty(self).context("Could not serialize config")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    #[test]
+    fn path_existence_defaults_to_required() {
+        let config: Config = toml::from_str("[[path]]\ntarget = 'file'").unwrap();
+        assert!(config.path[0].must_exist);
+        let config: Config =
+            toml::from_str("[[path]]\ntarget = 'file'\nmust_exist = false").unwrap();
+        assert!(!config.path[0].must_exist);
+    }
+
+    #[test]
+    fn rejects_unknown_top_level_and_rule_fields() {
+        assert!(toml::from_str::<Config>("dependecy = []").is_err());
+        assert!(
+            toml::from_str::<Config>("[[tool]]\nname = 'cargo'\nmin_verison = '1.0.0'").is_err()
+        );
     }
 }
