@@ -13,7 +13,7 @@ cargo build
 cargo run -- check --config ./drift.toml --no-tui
 ```
 
-The minimum supported Rust version is 1.85.
+CI also builds with Rust 1.88, the oldest version the locked dependencies support.
 
 ## Project layout
 
