@@ -1,0 +1,29 @@
+name: Bug report
+description: Something isn't working as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant drift.toml
+      render: toml
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Prefer `driftcheck check --no-tui` or `--json` output.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: driftcheck version and OS
+      placeholder: "0.1.0, Ubuntu 24.04"
+    validations:
+      required: true

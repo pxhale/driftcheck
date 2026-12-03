@@ -146,4 +146,4 @@ with an explicit `fix` is also available.
 
 ## Contributing
 
-Contributions and additions are welcome! Feel free to open an issue or submit a pull request with improvements, fixes, or support for more tools and dependency managers.
+Contributions and additions are welcome! Feel free to open an issue or submit a pull request with improvements, fixes, or support for more tools and dependency managers. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md); report vulnerabilities as described in [SECURITY.md](SECURITY.md).
