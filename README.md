@@ -151,17 +151,64 @@ pure-Rust binary, so the flake needs no system libraries beyond the Rust
 toolchain; the tools and dependency managers it checks are always looked up
 on your own `PATH` at runtime, never bundled.
 
+### NixOS
+
+Add this repository as a flake input and import the module:
+
+```nix
+{
+  inputs.driftcheck.url = "github:pxhale/driftcheck";
+
+  outputs =
+    {
+      self,
+      nixpkgs,
+      driftcheck,
+      ...
+    }:
+    {
+      nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+        modules = [
+          driftcheck.nixosModules.default
+          { programs.driftcheck.enable = true; }
+        ];
+      };
+    };
+}
+```
+
+This installs `driftcheck` into `environment.systemPackages`, so it is
+available system-wide on `PATH`. The module builds the binary from this flake's
+source with your own nixpkgs revision, so its dependencies match the rest of
+the system; set `programs.driftcheck.package` to use a different build.
+
+Alternatively, apply the overlay and add the package yourself:
+
+```nix
+{
+  nixpkgs.overlays = [ inputs.driftcheck.overlays.default ];
+  environment.systemPackages = [ pkgs.driftcheck ];
+}
+```
+
+### Any Nix installation
+
 ```sh
 # Run directly, without installing
 nix run github:pxhale/driftcheck
 nix run . -- check --config ./drift.toml --json
 
-# Build, install into your profile, or open a dev shell
-nix build github:pxhale/driftcheck   # binary at ./result/bin/driftcheck
+# Install into your user profile, or build the package
 nix profile add github:pxhale/driftcheck
-nix develop                          # cargo, rustc, clippy, rustfmt
-nix flake check                      # builds the package (runs cargo test)
-nix fmt                              # format the Nix files
+nix build github:pxhale/driftcheck   # binary at ./result/bin/driftcheck
+```
+
+For development this repository also provides a dev shell and formatter:
+
+```sh
+nix develop      # cargo, rustc, clippy, rustfmt
+nix flake check  # builds the package (runs cargo test)
+nix fmt          # format the Nix files
 ```
 
 Supported systems are `x86_64-linux`, `aarch64-linux`, `x86_64-darwin`, and
