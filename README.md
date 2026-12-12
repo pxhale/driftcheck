@@ -144,6 +144,32 @@ trusted projects. Unresolved dependencies and manager failures report `ERROR`,
 not `MISSING`. For project-specific queries, a custom `[[command]]` check
 with an explicit `fix` is also available.
 
+## Install with Nix
+
+The repo is a Nix flake (Nix ≥ 2.28 with flakes enabled). driftcheck is a
+pure-Rust binary, so the flake needs no system libraries beyond the Rust
+toolchain; the tools and dependency managers it checks are always looked up
+on your own `PATH` at runtime, never bundled.
+
+```sh
+# Run directly, without installing
+nix run github:pxhale/driftcheck
+nix run . -- check --config ./drift.toml --json
+
+# Build, install into your profile, or open a dev shell
+nix build github:pxhale/driftcheck   # binary at ./result/bin/driftcheck
+nix profile install github:pxhale/driftcheck
+nix develop                          # cargo, rustc, clippy, rustfmt
+nix flake check                      # builds the package (runs cargo test)
+nix fmt                              # format the Nix files
+```
+
+Supported systems are `x86_64-linux`, `aarch64-linux`, `x86_64-darwin`, and
+`aarch64-darwin`. The package version is read from `Cargo.toml`, and its
+dependencies are vendored from `Cargo.lock`, so `nix build` needs no network
+access beyond fetching the pinned `nixpkgs` input and the crates in the
+lockfile (cached by the Nix store afterwards).
+
 ## Contributing
 
 Contributions and additions are welcome! Feel free to open an issue or submit a pull request with improvements, fixes, or support for more tools and dependency managers. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md); report vulnerabilities as described in [SECURITY.md](SECURITY.md).
