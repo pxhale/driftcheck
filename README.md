@@ -158,7 +158,7 @@ nix run . -- check --config ./drift.toml --json
 
 # Build, install into your profile, or open a dev shell
 nix build github:pxhale/driftcheck   # binary at ./result/bin/driftcheck
-nix profile install github:pxhale/driftcheck
+nix profile add github:pxhale/driftcheck
 nix develop                          # cargo, rustc, clippy, rustfmt
 nix flake check                      # builds the package (runs cargo test)
 nix fmt                              # format the Nix files
